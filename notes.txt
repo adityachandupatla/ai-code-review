@@ -1,0 +1,63 @@
+
+Code Review shouldn't just catch issues relevant to the diff in a PR, but it should think like a human and understand the context in which the change is present. For instance if a PR introduces a new field to a data-model and updates the user-worfklow to make use of it, the code-review must flag that a database migration/backfill may be necessary. Or is null handling done correctly?
+
+The best code review should be like how a tenured expert in your team with all the tacit knowledge reviews. We must aim for the review agent to provide authoritative and confident recommendations/fixes instead of multiple alternatives because it lacks context of the requirements/codebase.
+
+Quality Assurance is more broad than code change: As AI agents start merging several PR's per day, each individual PR in isolation might be correct assuming we provided sufficient context. The behavior we shouldn't take for granted is the overall user-facing product behavior. Integration tests, A/B tests, etc.
+
+AI augmented code review:
+
+    Use AI to perform an initial review. DevX teams, and other platform teams within the company must carefully tune the prompt for the review-agent so that it adheres to company's best practises as well as repository-level guidelines. The review agent can be composed of several subagents to carry out the whole process effectively, such as:
+    - security review
+    - correctness
+    - maintainability (example: flag large changes in a single PR to ensure human can comprehend)
+    - adherence to guidelines and code quality, etc.
+
+    Ensemble strategy: Run all specialized sub-agents in parallel. Then the main-review-agent does the following: Combine findings which have overlap across sub-agents which suggests high probability of risk. Deduplicate aggressively.
+
+    Humans can come into the process at the final stage where they look at both the code-diff, and the review conclusion of the AI agent. The review agent must carefully prioritize all the findings and rank them based on severity. This helps the human reviewer to focus their attention on important aspects.
+    
+    Lastly, to improve this flywheel, the review-agent must be trained (or their agent-skills updated) by platform teams with the data they collected on historical PR's. This will ensure the review-agent improves over time and mimicks the expert human reviewer. Since implementation is also done through coding agents, the company-wide skills can be updated to ensure that coding agents do not repeat the mistakes identified by previous review-process.
+
+        Review -> Human Judgement -> Codify into Skill -> Re-use and Better Review
+
+Common failure patterns of review agents:
+
+    - Noisy comments: If developers don't pay attention to it, and think it is not necessary then we must update the review-agent to not generate such comments in the first place.
+
+    - Missed real issues: a.k.a low recall.
+
+    - Weak evidence: Low developer trust.
+
+    - Standards drift: Is the review-agent adhering to the coding guidelines/standards or not. We may need to update apparent conflicts in our spec, or make it simpler to understand.
+
+Note: Don't review the code you generated in the same agent-session where you generated it. Agent specialization and right context is crucial to avoid blindspots.
+
+Review Agent Design choices:
+
+    The review agent can also provide an agent prompt for every comment it posts on the PR so that if the developer/human-reviewer wants to fix it, then they just have to copy paste the prompt into their coding agent.
+
+    We can also support a chat interface on the PR where a human can directly ask for more clarifications on the review comments. Or they can correct the review-agent so that the comment is auto-resolved.
+
+Developer best practises: behavioral changes when it comes to adopting AI code review process
+
+    - Enforce that engineers run a review pre-PR so that the review-agent on Github/Gitlab, etc., can do a better job and surface lesser issues.
+
+    - Also ensure that engineers address the review comments before they request an approval from a human.
+
+    - While creating JIRA tickets for a given team ensure that enough information is provided beforehand. For instance:
+        - What version of the product/service is this issue related to?
+        - Is it reproducible, if yes then what are the steps to do so?
+        - Evidence in the form of logs and screenshots?
+        - Customer and business impact, etc.
+    You can provide a skill to the support team, or other teams who use your products to ensure that they leverage their agent to property create JIRA tickets in your namespace.
+
+Building Review Context for Agents
+
+    1. For all the files in the repository, use AST-based (Abstract Syntax Tree) chunking. This type divides codebase based on classes, functions and other code-units instead of arbitrary lines.
+
+    2. Convert chunks to embeddings
+
+    3. Store embeddings in a VectorDB to create a vector-index
+
+    4. Use PR title/description as query and find nearest/relevant chunks. This is far more beneficial to the agent rather than dumping the entire codebase into the model's context. By providing selective context to the agent, we will burn less tokens and get far superior results (as measured by precision/recall/f1-score)
